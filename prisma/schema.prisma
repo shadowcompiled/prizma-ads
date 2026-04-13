@@ -1,0 +1,100 @@
+// prisma/schema.prisma
+// MailFlow Social Media Automation — standalone DB (separate from landing-template)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ── Enums ─────────────────────────────────────────────────────────────────────
+
+enum Pillar {
+  education    // למה דף נחיתה ומיילים חשובים לעסק?
+  before_after // טרנספורמציה של לקוחות MailFlow
+  tips         // טיפים שיווקיים לעסקים ישראלים
+  proof        // תוצאות אמיתיות ועדויות
+  bts          // מאחורי הקלעים של MailFlow
+}
+
+enum PostType {
+  feed
+  story
+  reel
+  carousel
+}
+
+enum PostStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+  SCHEDULED
+  PUBLISHED
+  FAILED
+}
+
+// ── Social Post ───────────────────────────────────────────────────────────────
+
+model SocialPost {
+  id              String     @id @default(cuid())
+  pillar          Pillar
+  post_type       PostType
+  hook            String     // First line / scroll-stopper in Hebrew
+  caption         String     // Full Hebrew caption
+  hashtags        String[]   // Hashtag strings without #
+  slide_texts     String[]   // Hebrew text per carousel slide
+  image_urls      String[]   // Cloudinary URLs for each slide image
+  audio_url           String?    // Cloudinary URL for ElevenLabs TTS audio
+  reference_photo_url String?    // URL of reference photo used for img2img
+  video_url           String?    // Cloudinary URL of compiled reel MP4
+  status              PostStatus @default(DRAFT)
+  research_data   Json?      // Snapshot of ResearchCache used for this post
+  rejected_reason String?    // Admin rejection note
+  approved_at     DateTime?
+  approved_by     String?    // Simple admin identifier
+  created_at      DateTime   @default(now())
+  updated_at      DateTime   @updatedAt
+
+  @@index([status])
+  @@index([pillar])
+  @@index([created_at])
+  @@map("social_posts")
+}
+
+// ── Research Cache ────────────────────────────────────────────────────────────
+
+model ResearchCache {
+  id         String   @id @default(cuid())
+  pillar     Pillar
+  date       String   // ISO date string "2026-04-12"
+  trend_data Json     // Tavily results: [{title, url, content, score}]
+  hook_data  Json     // Perplexity results: {hooks: string[], insights: string[], sources: string[]}
+  created_at DateTime @default(now())
+
+  @@unique([pillar, date])
+  @@index([date])
+  @@map("research_cache")
+}
+
+// ── Generation Log ────────────────────────────────────────────────────────────
+
+model GenerationLog {
+  id            String   @id @default(cuid())
+  pillar        Pillar
+  post_type     PostType
+  stage         String   // "research" | "content" | "image" | "voice" | "storage"
+  model_used    String
+  tokens_used   Int      @default(0)
+  success       Boolean
+  error_message String?
+  duration_ms   Int      @default(0)
+  created_at    DateTime @default(now())
+
+  @@index([created_at])
+  @@index([pillar, stage])
+  @@map("generation_logs")
+}

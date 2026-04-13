@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-navy: #1a1f3c;
+  --brand-orange: #f97316;
+}
+
+body {
+  font-family: "Heebo", Arial, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+/* RTL global */
+[dir="rtl"] {
+  text-align: right;
+}
